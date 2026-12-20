@@ -63,14 +63,34 @@ final class PaneTerminalController: UIViewController {
                 // — unfreezing on the way down would report a grid per frame of
                 // the dismissal animation, and each one is a stream reopen.
                 frozen = terminalView.frame.size
-                terminalView.acceptsKeyboard = true
-                _ = terminalView.becomeFirstResponder()
             } else {
-                // Drops first responder via `acceptsKeyboard`'s own `didSet`.
-                terminalView.acceptsKeyboard = false
                 // If no software keyboard was ever up there is no `didHide`
                 // coming, so this is the only chance to thaw.
                 thawIfIdle()
+            }
+            moveKeyboardAfterUpdate()
+        }
+    }
+
+    /// Takes or gives up first responder, once the current update is over.
+    ///
+    /// **Never inside the setter.** `TerminalHost` sets `wantsKeyboard` from
+    /// `updateUIViewController`, inside SwiftUI's update pass, and a keyboard
+    /// on its way up or down has UIKit render that same view tree again there
+    /// and then. The update ends up waiting on itself and the main thread
+    /// spins for good. Found on a phone, 20 Dec 2026: the connection dropped
+    /// in the background with the keyboard up, the app hung, and iOS killed it
+    /// (`0x8BADF00D`). `PaneLineField` waits for the same reason.
+    ///
+    /// Reads `wantsKeyboard` when it runs, so a change of mind in between
+    /// wins.
+    private func moveKeyboardAfterUpdate() {
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            // Off also drops first responder, in `acceptsKeyboard`'s `didSet`.
+            terminalView.acceptsKeyboard = wantsKeyboard
+            if wantsKeyboard, !terminalView.isFirstResponder {
+                _ = terminalView.becomeFirstResponder()
             }
         }
     }

@@ -229,10 +229,12 @@ here. **Must be closed before:** the phase named.
    refused at pairing yet (that is the pairing PR); it is held at the gate.
    See "The migration gate" below. Sessions and workspaces are dropped:
    Bleat 2 shows what hc has.
-2. **Name and positioning.** "Bleat for Herdr" still fits if Herdr is the
-   umbrella for the app and hc. Does the listing, or the "zero host setup
-   beyond Herdr itself" promise, need new words when the host is a bare `hc`
-   on a Pi? *Before D.*
+2. ~~**Name and positioning.**~~ Decided by Ravil, 20 Dec 2026: **keep the
+   wording.** The name stays "Bleat for Herdr" and the listing's promise is
+   unchanged; a bare `hc` on a Pi is still Herdr. The original question:
+   "Bleat for Herdr" still fits if Herdr is the umbrella for the app and hc.
+   Does the listing, or the "zero host setup beyond Herdr itself" promise,
+   need new words when the host is a bare `hc` on a Pi? *Before D.*
 
    **The field, 12 Nov 2026.** Herdr has its own phone app, Herdr Mobile
    (`dev.herdr.mobile`, found on Google Play; not open source — herdrdev's
@@ -253,9 +255,10 @@ here. **Must be closed before:** the phase named.
    and Bleat) trade its size back and forth, since hc follows the latest
    active viewer.
 
-3. **Which phase is current.** 1.x Phase 3 (Control) still lists unbuilt items
-   (Ctrl and y/n keys, the takeover indicator). Are they dropped, or carried
-   into Phase B? *Before A starts.*
+3. ~~**Which phase is current.**~~ Decided by Ravil, 20 Dec 2026: **dropped.**
+   1.x Phase 3's unbuilt Control items (Ctrl and y/n keys, the takeover
+   indicator) are not part of 2.0. The original question: are they dropped,
+   or carried into Phase B? *Before A starts.*
 
 ### Protocol
 

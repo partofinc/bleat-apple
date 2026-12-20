@@ -18,46 +18,49 @@
 
 ---
 
-Herdr runs your agents in terminal workspaces on your own computer. Bleat is the
-remote: a thin native client that connects to that computer over SSH and speaks
-Herdr's own JSON. **Herdr and the agents always run on the host; Bleat never owns
-a process.** There is no account, no relay and no server of ours in between.
+Herdr runs your agents in terminals on your own computer, on herdr-core (`hc`),
+its terminal runtime. Bleat is the remote: a thin native client that connects to
+that computer over SSH and speaks herdr-core's own protocol. **herdr-core and the
+agents always run on the host; Bleat never owns a process.** There is no account,
+no relay and no server of ours in between.
 
 ## What it does
 
-- **Who needs you, first.** Workspaces and agents are sorted by attention state.
-  An agent waiting for approval sits above the ones that are working or done.
-- **A live terminal.** Panes render through a real VT100/xterm emulator
+- **Who needs you, first.** A host's terminals are sorted by attention state,
+  and update live as they change. An agent waiting for approval sits above the
+  ones that are working or done.
+- **A live terminal.** Terminals render through a real VT100/xterm emulator
   ([SwiftTerm](https://github.com/migueldeicaza/SwiftTerm)), so an agent's
   screen looks the way it does at your desk.
 - **Answer from anywhere.** Answer a tool approval, send a prompt, or type into
-  the pane, with the arrows, Esc and Return above the keyboard and a menu of
-  shortcuts (⌃C, Tab, ⇧Tab, …). Bleat holds a pane only while its terminal is
-  on screen: showing the terminal takes control, and switching to the chat or
-  leaving gives it back. It does not yet show who else holds a pane.
-- **Start and stop work.** Sessions, workspaces, agents and tabs, from the phone.
-- **iPad and Apple Watch.** A split view on iPad. On the watch, your hosts,
-  sessions, workspaces and agents, relayed through the phone.
+  the terminal, with the arrows, Esc and Return above the keyboard and a menu
+  of shortcuts (⌃C, Tab, ⇧Tab, …). Showing a terminal takes control of it at
+  the phone's size, and leaving gives it back to your desk.
+- **Start work from the phone.** Start a terminal with a command and a folder;
+  on a Mac it opens in its own Herdr space.
+- **iPad and Apple Watch.** A split view on iPad. On the watch, your hosts and
+  their terminals, relayed through the phone.
 
 ## How it works
 
 ```
  iPhone / iPad ──── SSH (LAN, Tailscale, any route you have) ────▶ Mac or Linux host
-       ▲                                                            └─ herdr ─ agents
+       ▲                                                            └─ hc ─ agents
        │ WatchConnectivity
  Apple Watch
 ```
 
-The app runs `herdr` CLI commands over SSH exec channels, plus one long-lived
-channel per open pane for its terminal stream. List polling and the pane stream
-share a single SSH connection. The watch cannot open a socket of its own, so it
-asks the phone.
+Each screen opens one `hc connect` channel over SSH and speaks herdr-core's
+framed JSON-RPC: the list subscribes to events instead of polling, and an open
+terminal attaches to its live stream. All of them share a single SSH
+connection. The watch cannot open a socket of its own, so it asks the phone.
 
 ## Getting started
 
-1. **Install [Herdr](https://herdr.dev)** on the Mac or Linux computer your
-   agents run on, and turn on SSH (on a Mac: System Settings › General ›
-   Sharing › Remote Login).
+1. **Install [Herdr](https://herdr.dev)** on the Mac your agents run on, or
+   only herdr-core on a Linux computer such as a Raspberry Pi, and turn on SSH
+   (on a Mac: System Settings › General › Sharing › Remote Login). If a host
+   has no herdr-core yet, `bleat pair` and the app both offer to install it.
 2. **Install the `bleat` command** on that computer (below).
 3. **Run `bleat pair`** there. It shows a QR code in the terminal.
 4. **In the app, tap "Pair a host"** and scan it.

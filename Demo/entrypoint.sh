@@ -32,7 +32,7 @@ mount -t tmpfs -o size=16m,mode=1777,nosuid,nodev tmpfs /var/tmp
 mount -o remount,size=16m /dev/shm
 mount -t tmpfs -o size=1m,mode=1777,nosuid,nodev,noexec tmpfs /run/lock
 # Anything else on the root filesystem demo can write to is a way to fill it,
-# and with it sshd's and herdr's disk. A new base image could add one.
+# and with it sshd's and the core's disk. A new base image could add one.
 # -xdev still lists a mount point itself, so the ones above are skipped.
 writable=$(find / -xdev -perm -0002 -type d 2>/dev/null |
     while read -r dir; do mountpoint -q "$dir" || echo "$dir"; done)
@@ -66,35 +66,28 @@ log "outbound blocked"
 /usr/sbin/sshd -D -e &
 sshd_pid=$!
 
-# --- herdr, as demo, with the same limits applied to the server itself:
-# panes are its children, not SSH logins, so pam_limits never reaches them.
-# demo can stop it (it is theirs); it is then started again and refilled,
-# instead of the machine restarting and unpairing everyone. A stopped herdr
-# session comes back with its workspaces but fresh idle shells, so the old one
-# is deleted first and the new one filled from scratch.
-# herdr answers `deleted: true` whether or not anything was deleted, so the
-# session list is read back instead.
-demo_session_exists() {
-    su - demo -c "herdr session list --json" | python3 -c \
-        'import json,sys; sys.exit(0 if any(s["name"] == "demo" for s in json.load(sys.stdin)["sessions"]) else 1)'
-}
-herdr_loop() {
+# --- herdr-core, as demo, in the foreground: with no systemd here, this loop is
+# what keeps it up. Its terminals are children of the core, not SSH logins, so
+# pam_limits never reaches them; the loop's own limits do. They are set before
+# `su`, as root, so nothing in demo's ~/.profile runs without them.
+# demo can stop the core (it is theirs); it is then started again and
+# refilled, instead of the machine restarting and unpairing everyone.
+core_loop() {
+    ulimit -u 256 -n 4096 -f 1048576
     while true; do
-        su - demo -c "herdr session stop demo; herdr session delete demo" >/dev/null 2>&1 || true
-        if demo_session_exists; then
-            log "the old demo session is still there; populate.sh will find it filled"
-        fi
-        su - demo -c "ulimit -u 256 -n 4096 -f 1048576; \
-            script -qfec 'stty cols 160 rows 48; exec herdr session attach demo' /dev/null" \
-            >/dev/null 2>&1 &
-        local client=$!
-        su - demo -c "/opt/demo/populate.sh" || log "populate failed"
-        wait "$client" || true
-        log "herdr client exited; starting it again"
+        # A client that connects while no core runs starts one of its own, and
+        # `hc server restart` leaves a detached one. `hc serve` exits at once
+        # beside either, so it is stopped first.
+        timeout -k 5 20 su - demo -c "hc server stop" >/dev/null 2>&1 || true
+        su - demo -c "exec hc serve" &
+        local core=$!
+        timeout -k 5 120 su - demo -c "/opt/demo/populate.sh" || log "populate failed"
+        wait "$core" || true
+        log "the core exited; starting it again"
         sleep 2
     done
 }
-herdr_loop &
+core_loop &
 
 # --- The pairing page, as its own user: demo cannot kill it or read its
 # environment, which holds the password. It runs `bleat pair` as demo

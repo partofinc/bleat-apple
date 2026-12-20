@@ -36,19 +36,17 @@ struct TerminalHost: UIViewControllerRepresentable {
             //   key mode, `ESC O A` once it has set DECCKM, as less does.
             // - Anything else (a shell): the history this terminal holds.
             model.attachScroller { [weak terminal, model] direction, notches in
-                guard let terminal, notches > 0 else { return }
-                let engine = terminal.getTerminal()
-                if engine.mouseMode != .off {
-                    let flags = engine.encodeButton(
-                        button: direction == .up ? 4 : 5,
-                        release: false, shift: false, meta: false, control: false
-                    )
+                guard let terminal, notches > 0, let modes = terminal.terminalInputStateSnapshot() else { return }
+                if modes.mouseMode != .off {
                     for _ in 0..<notches {
-                        engine.sendEvent(buttonFlags: flags, x: engine.cols / 2, y: engine.rows / 2)
+                        terminal.sendMouseEvent(
+                            button: direction == .up ? 4 : 5, release: false,
+                            col: modes.dimensions.cols / 2, row: modes.dimensions.rows / 2
+                        )
                     }
-                } else if engine.isCurrentBufferAlternate {
+                } else if modes.isAlternateBuffer {
                     let final: UInt8 = direction == .up ? 0x41 : 0x42      // A, B
-                    let arrow = Data([0x1B, engine.applicationCursor ? 0x4F : 0x5B, final])
+                    let arrow = Data([0x1B, modes.applicationCursor ? 0x4F : 0x5B, final])
                     let bytes = Data(Array(repeating: arrow, count: notches).joined())
                     Task { await model.send(bytes: bytes) }
                 } else if direction == .up {
@@ -60,7 +58,7 @@ struct TerminalHost: UIViewControllerRepresentable {
             // Whether several lines can go as one paste: the mode the program
             // set (`?2004h`), which hc's first paint restores.
             model.attachPasteMode { [weak terminal] in
-                terminal?.getTerminal().bracketedPasteMode ?? false
+                terminal?.terminalInputStateSnapshot()?.bracketedPasteMode ?? false
             }
         }
         controller.isActive = isActive

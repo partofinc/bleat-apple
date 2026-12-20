@@ -62,6 +62,11 @@ struct PaneKeyboardTests {
         var focus: [String] = []
         controller.onInput = { focus.append(String(decoding: $0, as: UTF8.self)) }
         controller.feedForTesting(Data("\u{1B}[?1004h".utf8))
+        // Turning the mode on reports the state it starts in. SwiftTerm hands
+        // its replies over a main-actor turn later, so wait for that one
+        // before counting.
+        await eventually { !focus.isEmpty }
+        #expect(focus == ["\u{1B}[I"], "SwiftTerm starts out focused")
         focus.removeAll()
 
         controller.wantsKeyboard = true
@@ -72,7 +77,7 @@ struct PaneKeyboardTests {
         #expect(focus.isEmpty, "on and off again moved the keyboard")
 
         controller.wantsKeyboard = true
-        await eventually { terminal.isFirstResponder }
+        await eventually { terminal.isFirstResponder && !focus.isEmpty }
         // The count works at all: one move, one report.
         #expect(focus == ["\u{1B}[I"])
         controller.wantsKeyboard = false

@@ -28,11 +28,10 @@ struct ScrollbackTests {
     @Test("SwiftTerm scrolls by default, given lines")
     func plainLinesDoScroll() {
         let view = view()
-        let terminal = view.getTerminal()
-        for i in 1...200 { terminal.feed(text: "line \(i)\r\n") }
+        for i in 1...200 { view.feed(text: "line \(i)\r\n") }
 
         #expect(view.canScroll, "SwiftTerm's own scrollback did not fill for ordinary output")
-        #expect(terminal.getTopVisibleRow() > 0)
+        #expect(view.terminalStateSnapshot().viewportRow > 0)
     }
 }
 #endif

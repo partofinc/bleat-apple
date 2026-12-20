@@ -37,7 +37,7 @@ let package = Package(
         // Linked by BleatUI only — BleatKit stays free of rendering, and the
         // console tool writes the same bytes straight to a terminal that
         // already knows how to read them.
-        .package(url: "https://github.com/migueldeicaza/SwiftTerm.git", from: "1.20.0"),
+        .package(url: "https://github.com/migueldeicaza/SwiftTerm.git", from: "1.99.6"),
     ],
     targets: [
         .target(

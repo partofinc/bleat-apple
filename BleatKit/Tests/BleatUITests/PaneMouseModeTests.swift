@@ -7,8 +7,8 @@ import UIKit
 /// A program turning the mouse on must not take the drag from the pane.
 ///
 /// **Found on a phone, 14 Nov 2026:** Claude Code stopped scrolling. It now
-/// runs full-screen and asks for the mouse, and SwiftTerm answers any mouse
-/// mode by adding a `UIPanGestureRecognizer` of its own to the terminal. That
+/// runs full-screen and asks for the mouse, and SwiftTerm 1.20 answered any
+/// mouse mode by adding a `UIPanGestureRecognizer` of its own to the terminal. That
 /// recogniser won every drag from `PaneScrollGesture` and then did nothing
 /// with it, since this app turns mouse reporting off. The modes are the ones
 /// Claude Code 2.1.325 set, captured from a scratch terminal's attach.
@@ -56,9 +56,10 @@ struct PaneMouseModeTests {
     func pansRefused() throws {
         let (terminal, _, window) = try pane()
         defer { window.isHidden = true }
-        #expect(terminal.getTerminal().mouseMode != .off, "the modes took")
+        let modes = try #require(terminal.terminalInputStateSnapshot())
+        #expect(modes.mouseMode != .off, "the modes took")
         let pans = swiftTermPans(on: terminal)
-        #expect(!pans.isEmpty, "SwiftTerm added its mouse pan, which is what is refused")
+        #expect(!pans.isEmpty, "SwiftTerm has pans of its own, which is what is refused")
         for pan in pans {
             #expect(!terminal.gestureRecognizerShouldBegin(pan))
         }
@@ -103,7 +104,7 @@ struct PaneMouseModeTests {
     func tapOffGrid() throws {
         let (terminal, sent, window) = try pane()
         defer { window.isHidden = true }
-        let cols = terminal.getTerminal().cols
+        let cols = terminal.terminalDimensions.cols
         terminal.click(at: point(col: cols + 2, row: 0, on: terminal))
         terminal.click(at: CGPoint(x: -4, y: terminal.bounds.origin.y + 4))
         #expect(sent.bytes.isEmpty)
@@ -172,11 +173,11 @@ struct PaneMouseModeTests {
     func farCornerCell() throws {
         let (terminal, sent, window) = try pane()
         defer { window.isHidden = true }
-        let engine = terminal.getTerminal()
+        let grid = terminal.terminalDimensions
         let frame = terminal.getOptimalFrameSize()
         let corner = CGPoint(x: terminal.bounds.origin.x + frame.width - 1, y: terminal.bounds.origin.y + frame.height - 1)
         terminal.click(at: corner)
-        let at = "\(engine.cols);\(engine.rows)"
+        let at = "\(grid.cols);\(grid.rows)"
         #expect(String(decoding: sent.bytes, as: UTF8.self) == "\u{1B}[<0;\(at)M\u{1B}[<0;\(at)m")
     }
 
@@ -185,9 +186,7 @@ struct PaneMouseModeTests {
         let (terminal, sent, window) = try pane()
         defer { window.isHidden = true }
         // What `TerminalHost`'s scroller does for a notch up.
-        let engine = terminal.getTerminal()
-        let flags = engine.encodeButton(button: 4, release: false, shift: false, meta: false, control: false)
-        engine.sendEvent(buttonFlags: flags, x: 10, y: 5)
+        terminal.sendMouseEvent(button: 4, release: false, col: 10, row: 5)
         #expect(String(decoding: sent.bytes, as: UTF8.self) == "\u{1B}[<64;11;6M")
     }
 }

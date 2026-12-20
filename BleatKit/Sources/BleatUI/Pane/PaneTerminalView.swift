@@ -44,13 +44,14 @@ final class PaneTerminalView: TerminalView {
     /// Keeps SwiftTerm's own pans from taking the drag, except to extend a
     /// selection.
     ///
-    /// SwiftTerm adds `UIPanGestureRecognizer`s to this view: one whenever a
-    /// program asks for the mouse, to report drags as motion, and one when a
-    /// selection starts (long press → Select, a double or triple tap), to
-    /// extend it — which is not always taken away when the selection ends.
-    /// Either wins every drag from `PaneScrollGesture`. The mouse one also
-    /// reports nothing, since mouse reporting is off here
-    /// (`PaneTerminalController`), so a pane under such a program simply
+    /// SwiftTerm adds `UIPanGestureRecognizer`s to this view: one for a
+    /// pointer's scroll, and one when a selection starts (long press → Select,
+    /// a double or triple tap), to extend it — which is not always taken away
+    /// when the selection ends. Up to 1.20 it also added one whenever a
+    /// program asked for the mouse, even with mouse reporting off as it is
+    /// here (`PaneTerminalController`); 1.99 adds that one only with
+    /// reporting on. Any of them wins the drag from `PaneScrollGesture`, and
+    /// the mouse one reported nothing, so a pane under such a program simply
     /// stopped scrolling. Claude Code became one when it went full-screen
     /// (`?1049h`, `?1000h`/`?1002h`/`?1003h`, SGR; 2.1.325, found on a phone
     /// 14 Nov 2026).
@@ -98,9 +99,8 @@ final class PaneTerminalView: TerminalView {
     /// screen, gets no press for a tap), taps never raise the keyboard, and
     /// mouse reporting itself stays off, so drags and hover report nothing.
     var takesClicks: Bool {
-        let terminal = getTerminal()
-        guard terminal.isCurrentBufferAlternate else { return false }
-        switch terminal.mouseMode {
+        guard let modes = terminalInputStateSnapshot(), modes.isAlternateBuffer else { return false }
+        switch modes.mouseMode {
         case .vt200, .buttonEventTracking, .anyEvent: return true
         default: return false
         }
@@ -140,11 +140,8 @@ final class PaneTerminalView: TerminalView {
     /// in this view's coordinates, if a tap clicks now.
     func click(at point: CGPoint) {
         guard clicksNow, let cell = cell(at: point) else { return }
-        let terminal = getTerminal()
-        let press = terminal.encodeButton(button: 0, release: false, shift: false, meta: false, control: false)
-        let release = terminal.encodeButton(button: 0, release: true, shift: false, meta: false, control: false)
-        terminal.sendEvent(buttonFlags: press, x: cell.col, y: cell.row)
-        terminal.sendEvent(buttonFlags: release, x: cell.col, y: cell.row)
+        sendMouseEvent(button: 0, release: false, col: cell.col, row: cell.row)
+        sendMouseEvent(button: 0, release: true, col: cell.col, row: cell.row)
     }
 
     /// The screen cell under `point`, zero-based. The bounds' origin is the
@@ -153,13 +150,13 @@ final class PaneTerminalView: TerminalView {
     func cell(at point: CGPoint) -> (col: Int, row: Int)? {
         let size = cellSize
         guard size.width > 0, size.height > 0 else { return nil }
-        let terminal = getTerminal()
+        let grid = terminalDimensions
         let x = point.x - bounds.origin.x
         let y = point.y - bounds.origin.y
         guard x >= 0, y >= 0 else { return nil }
         let col = Int(x / size.width)
         let row = Int(y / size.height)
-        guard col < terminal.cols, row < terminal.rows else { return nil }
+        guard col < grid.cols, row < grid.rows else { return nil }
         return (col, row)
     }
 
@@ -173,10 +170,10 @@ final class PaneTerminalView: TerminalView {
     /// clicked the cell beside it. The scroll step and the keyboard anchor
     /// read the same figure (`PaneTerminalController.rowHeight`).
     var cellSize: CGSize {
-        let terminal = getTerminal()
-        guard terminal.cols > 0, terminal.rows > 0 else { return .zero }
+        let grid = terminalDimensions
+        guard grid.cols > 0, grid.rows > 0 else { return .zero }
         let frame = getOptimalFrameSize()
-        return CGSize(width: frame.width / CGFloat(terminal.cols), height: frame.height / CGFloat(terminal.rows))
+        return CGSize(width: frame.width / CGFloat(grid.cols), height: frame.height / CGFloat(grid.rows))
     }
 
     /// Takes SwiftTerm's own accessory bar off the keyboard.

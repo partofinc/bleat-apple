@@ -36,7 +36,7 @@ terminals --watch` follows events; attaching from the console is not built.
 first item is restoring the Mac's `herdr-layout` layouts from the phone
 (scope in the plan). **Phase B's gate is met** (Ravil, 20 Dec 2026, from his own use of the app on
 real devices); whether a core outlives the SSH login on a fresh Pi stays an open
-fact (linger; [hc facts](docs/hc-facts.md)), not a blocker. **Next is Phase D.** **Decided for release** (Ravil, 20 Dec 2026): the listing's name and
+fact (linger; [hc facts](docs/hc-facts.md)), not a blocker. **Next is Phase D**, as a checklist in [`docs/release-2.0.md`](docs/release-2.0.md). **Decided for release** (Ravil, 20 Dec 2026): the listing's name and
 promise stay as they are, and 1.x's unbuilt Control items (Ctrl and y/n keys,
 the takeover indicator) are dropped from 2.0.
 
@@ -94,6 +94,7 @@ shipped once, written down so it does not ship twice.
 | [`docs/concurrency.md`](docs/concurrency.md) | Swift settings on both sides of the seam, the release-build gate, approachable concurrency and what is `@concurrent` |
 | [`docs/app-icon.md`](docs/app-icon.md) | the icon, `Design/icon.swift`, and authoring a `.icon` by hand |
 | [`docs/releasing.md`](docs/releasing.md) | the app's `v` tags and Xcode Cloud, the tool's `cli-` tags, `release-cli.sh`, `install.sh`, the Homebrew tap, signing |
+| [`docs/release-2.0.md`](docs/release-2.0.md) | Phase D's checklist: rebuilding the demo host on hc, docs, listing and review notes, the build, submission and promoting `bleat` 2.0.0 |
 | [`docs/demo-host.md`](docs/demo-host.md) | the demo host on Fly that App Review pairs with: the pairing page, why no agent runs there, why it is safe to hand out |
 | [`docs/testing.md`](docs/testing.md) | a scratch hc terminal, a scratch sshd, testing pairing without touching your own keys |
 | [`docs/phase-history.md`](docs/phase-history.md) | how each phase gate was verified |

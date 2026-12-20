@@ -473,7 +473,9 @@ rediscovered as a surprise.
   3 lists a takeover indicator; neither is met. When the terminal always takes
   the pane, the person it is taken from is at the Mac, not on the phone, so an
   indicator on the phone answers the less urgent question. Recorded so it is
-  not described as shipped: an early README and store listing did.
+  not described as shipped: an early README and store listing did. Dropped
+  from 2.0, with the Ctrl and y/n keys, by Ravil on 20 Dec 2026
+  ([plan](bleat-2-plan.md), question 3).
 - **Whoever is typing at the Mac loses input** the moment the terminal is
   chosen, with nothing on the phone asking first. The confirmation used to be
   the whole safety story; now choosing the terminal *is* the gesture. The chat

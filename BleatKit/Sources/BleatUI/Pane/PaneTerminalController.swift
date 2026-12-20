@@ -158,6 +158,12 @@ final class PaneTerminalController: UIViewController {
         // report goes out. The pans are refused by `PaneTerminalView`, so
         // drags scroll.
         terminalView.allowMouseReporting = false
+        // **A tap on a link is a tap like any other.** On by default since
+        // SwiftTerm 1.99, this hands a tap on anything that looks like a URL
+        // or a path to `requestOpenLink`, which refuses it, and stops there:
+        // the tap then neither cleared a selection nor opened the menu by the
+        // cursor (from review, 20 Dec 2026).
+        terminalView.touchLinkActivation = .none
         terminalView.enableClicks()
         // Turns on `rangeChanged`, which is off by default. It is the only
         // hook that proves a repaint pass ran; one delegate call per repaint.

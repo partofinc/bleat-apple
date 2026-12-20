@@ -43,7 +43,10 @@ scroll gesture) with `HcPaneModel` instead of `PaneModel`; both conform to
   answers** (focus reports, device queries) reaches the delegate a main-actor
   turn later. `sendMouseEvent` is still synchronous. Its new Kitty clipboard
   (OSC 5522) is off unless the delegate offers it, and ours does not, for the
-  reason OSC 52 is refused. Upstream's guide is `MigratingFrom1To2.md`.
+  reason OSC 52 is refused. `touchLinkActivation` is set to `.none`: by
+  default a tap on a URL or path goes only to `requestOpenLink`, which we
+  refuse, so it no longer cleared a selection (from review). Upstream's guide
+  is `MigratingFrom1To2.md`.
 - **A program that wants the mouse must not get SwiftTerm's pan.** SwiftTerm
   1.20 answered any mouse mode by adding a `UIPanGestureRecognizer` to the
   terminal, which won every drag from `PaneScrollGesture` and, with mouse

@@ -80,7 +80,8 @@ final class PaneTerminalController: UIViewController {
     /// and then. The update ends up waiting on itself and the main thread
     /// spins for good. Found on a phone, 20 Dec 2026: the connection dropped
     /// in the background with the keyboard up, the app hung, and iOS killed it
-    /// (`0x8BADF00D`). `PaneLineField` waits for the same reason.
+    /// (`0x8BADF00D`). `PaneLineField` waits too: for its binding first, and
+    /// for this.
     ///
     /// Reads `wantsKeyboard` when it runs, so a change of mind in between
     /// wins.

@@ -51,23 +51,35 @@ struct PaneKeyboardTests {
         #expect(!terminal.acceptsKeyboard)
     }
 
+    /// Every change is counted, not only where it ends up: a task per change
+    /// that kept its own value would end in the right state too, with the
+    /// keyboard flickering on the way (from review). The terminal does the
+    /// counting, by reporting focus (`?1004h`) each time first responder moves.
     @Test("the last change wins when it flips before the keyboard moves")
     func lastChangeWins() async throws {
         let (controller, terminal, window) = try pane()
         defer { window.isHidden = true }
+        var focus: [String] = []
+        controller.onInput = { focus.append(String(decoding: $0, as: UTF8.self)) }
+        controller.feedForTesting(Data("\u{1B}[?1004h".utf8))
+        focus.removeAll()
 
         controller.wantsKeyboard = true
         controller.wantsKeyboard = false
         try await Task.sleep(for: .milliseconds(100))
         #expect(!terminal.isFirstResponder)
         #expect(!terminal.acceptsKeyboard)
+        #expect(focus.isEmpty, "on and off again moved the keyboard")
 
         controller.wantsKeyboard = true
         await eventually { terminal.isFirstResponder }
+        // The count works at all: one move, one report.
+        #expect(focus == ["\u{1B}[I"])
         controller.wantsKeyboard = false
         controller.wantsKeyboard = true
         try await Task.sleep(for: .milliseconds(100))
         #expect(terminal.isFirstResponder)
+        #expect(focus == ["\u{1B}[I"], "off and on again moved the keyboard")
     }
 
     /// The way it happened: a live terminal on screen, typing into it, and the

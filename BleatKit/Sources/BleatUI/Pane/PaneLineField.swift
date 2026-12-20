@@ -48,7 +48,9 @@ struct PaneLineField: UIViewRepresentable {
         context.coordinator.parent = self
         if field.text != text { field.text = text }
         // Only on a disagreement, and never inside this pass: taking or
-        // giving up first responder writes the binding back.
+        // giving up first responder writes the binding back. It also moves
+        // the keyboard, which inside an update can hang the app for good — see
+        // `PaneTerminalController.moveKeyboardAfterUpdate()`.
         guard field.isFirstResponder != isFocused else { return }
         let wanted = isFocused
         Task { @MainActor in

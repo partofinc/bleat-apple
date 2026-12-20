@@ -62,6 +62,11 @@ struct PaneKeyboardTests {
         var focus: [String] = []
         controller.onInput = { focus.append(String(decoding: $0, as: UTF8.self)) }
         controller.feedForTesting(Data("\u{1B}[?1004h".utf8))
+        // Turning the mode on reports the state it starts in. SwiftTerm hands
+        // its replies over a main-actor turn later, so wait for that one
+        // before counting.
+        await eventually { !focus.isEmpty }
+        #expect(focus == ["\u{1B}[I"], "SwiftTerm starts out focused")
         focus.removeAll()
 
         controller.wantsKeyboard = true
@@ -72,7 +77,7 @@ struct PaneKeyboardTests {
         #expect(focus.isEmpty, "on and off again moved the keyboard")
 
         controller.wantsKeyboard = true
-        await eventually { terminal.isFirstResponder }
+        await eventually { terminal.isFirstResponder && !focus.isEmpty }
         // The count works at all: one move, one report.
         #expect(focus == ["\u{1B}[I"])
         controller.wantsKeyboard = false
@@ -80,6 +85,45 @@ struct PaneKeyboardTests {
         try await Task.sleep(for: .milliseconds(100))
         #expect(terminal.isFirstResponder)
         #expect(focus == ["\u{1B}[I"], "off and on again moved the keyboard")
+    }
+
+    /// A finished tap at a fixed place: UIKit offers no way to make a real one.
+    private final class FinishedTap: UITapGestureRecognizer {
+        var point = CGPoint.zero
+        override var state: UIGestureRecognizer.State {
+            get { .ended }
+            set {}
+        }
+        override func location(in view: UIView?) -> CGPoint { point }
+    }
+
+    /// From review, 20 Dec 2026: SwiftTerm 1.99 gives a tap on a link to the
+    /// delegate and does nothing else with it, and ours refuses links, so the
+    /// selection stayed up. Runs SwiftTerm's own tap handler.
+    @Test("with the keyboard up, a tap on a link still clears the selection")
+    func tapOnLinkClearsSelection() async throws {
+        let (controller, terminal, window) = try pane()
+        defer { window.isHidden = true }
+        controller.feedForTesting(Data("https://example.com/a/path\r\n\r\n\r\n$ ".utf8))
+        controller.wantsKeyboard = true
+        await eventually { terminal.isFirstResponder }
+        #expect(terminal.isFirstResponder)
+
+        let tap = FinishedTap()
+        let cell = terminal.cellSize
+        tap.point = CGPoint(
+            x: terminal.bounds.origin.x + 10.5 * cell.width,
+            y: terminal.bounds.origin.y + 0.5 * cell.height
+        )
+        terminal.addGestureRecognizer(tap)
+        #expect(terminal.linkRequest(at: tap.point) != nil, "the tap is on a link")
+
+        terminal.selectAll()
+        #expect(terminal.selectionActive)
+        let handler = NSSelectorFromString("singleTap:")
+        try #require(terminal.responds(to: handler), "SwiftTerm renamed its tap handler")
+        _ = terminal.perform(handler, with: tap)
+        #expect(!terminal.selectionActive)
     }
 
     /// The way it happened: a live terminal on screen, typing into it, and the

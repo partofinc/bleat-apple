@@ -149,13 +149,21 @@ final class PaneTerminalController: UIViewController {
         // any program that enabled mouse mode a press for a tap — its tap
         // handler only once the pane can be typed into (`isFirstResponder`),
         // but its mouse pan handler **whether or not** it can (corrected at
-        // review, 14 Nov 2026; SwiftTerm 1.20.0), and hover as motion. Taps
+        // review, 14 Nov 2026), and hover as motion. From 1.99 it also turns
+        // a drag on the alternate screen into wheel clicks or arrows, which
+        // would double the scroller's. Taps
         // click only full screen, decided by Ravil on 14 Nov 2026 over 1.x's
         // "a button, not a tap on the pane" (`PaneTerminalView.takesClicks`),
         // and are sent by `enableClicks()`, so nothing else SwiftTerm would
         // report goes out. The pans are refused by `PaneTerminalView`, so
         // drags scroll.
         terminalView.allowMouseReporting = false
+        // **A tap on a link is a tap like any other.** On by default since
+        // SwiftTerm 1.99, this hands a tap on anything that looks like a URL
+        // or a path to `requestOpenLink`, which refuses it, and stops there:
+        // the tap then neither cleared a selection nor opened the menu by the
+        // cursor (from review, 20 Dec 2026).
+        terminalView.touchLinkActivation = .none
         terminalView.enableClicks()
         // Turns on `rangeChanged`, which is off by default. It is the only
         // hook that proves a repaint pass ran; one delegate call per repaint.
@@ -282,8 +290,8 @@ final class PaneTerminalController: UIViewController {
         // the view cannot show and the host would be asked for anyway.
         terminalView.layoutIfNeeded()
 
-        let terminal = terminalView.getTerminal()
-        if isActive { report(TerminalGrid(cols: terminal.cols, rows: terminal.rows)) }
+        let size = terminalView.terminalDimensions
+        if isActive { report(TerminalGrid(cols: size.cols, rows: size.rows)) }
         // The terminal's own figure. It was `view.bounds` over the rows, and
         // under the keyboard the bounds halve while the rows are frozen — which
         // is what made a drag scroll twice too fast while typing.
@@ -323,17 +331,15 @@ final class PaneTerminalController: UIViewController {
     /// or hide it and leave it anywhere; what marks the bottom of its screen
     /// is the last row it drew.
     private var lastRowInUse: Int {
-        let terminal = terminalView.getTerminal()
-        let cursor = terminal.getCursorLocation().y
-        for row in stride(from: terminal.rows - 1, to: cursor, by: -1) {
-            guard let line = terminal.getLine(row: row) else { continue }
-            // A blank cell can arrive as a space as readily as be skipped, so
-            // "has content" has to mean something visible.
-            let drawn = line.translateToString(trimRight: true)
-                .contains { !$0.isWhitespace && $0 != "\0" }
-            if drawn { return row }
+        // One snapshot, so the cursor and the rows are of the same moment.
+        let screen = terminalView.terminalStateSnapshot()
+        let cursor = screen.cursor.row
+        // A blank cell can arrive as a space as readily as be skipped, so
+        // "has content" has to mean something visible.
+        let drawn = screen.visibleRows.last { line in
+            line.row > cursor && line.text.contains { !$0.isWhitespace }
         }
-        return max(cursor, 0)
+        return drawn?.row ?? max(cursor, 0)
     }
 
     /// Read by `BleatUITests`: where the terminal sits in its view, which is
@@ -391,7 +397,7 @@ extension PaneTerminalController: TerminalViewDelegate {
 
     func scrolled(source: TerminalView, position: Double) {}
 
-    func requestOpenLink(source: TerminalView, link: String, params: [String: String]) {
+    func requestOpenLink(source: TerminalView, request: TerminalLinkRequest) {
         // Deliberately not opened. The link comes from output on a remote
         // machine, and following one on tap would let anything a pane prints
         // send this phone to a URL of its choosing.

@@ -31,12 +31,24 @@ scroll gesture) with `HcPaneModel` instead of `PaneModel`; both conform to
   No `stty`, no restore. A rotation is a RESIZE frame, not a reopen.
 - **Scrolling** has no host command. `TerminalHost` registers a scroller that
   tells three cases apart, as a real terminal does: wheel clicks through
-  SwiftTerm's `sendEvent` when the program asked for the mouse (Claude Code);
+  SwiftTerm's `sendMouseEvent` when the program asked for the mouse (Claude Code);
   Up/Down arrows on the alternate screen when it did not (less, man, vim —
   xterm's alternate-scroll), in the program's cursor-key mode; SwiftTerm's own
   `scrollUp`/`scrollDown` on the main screen (a shell).
+- **SwiftTerm 1.99 is 2.0 in all but its number** (moved from 1.20.0 on
+  20 Dec 2026). `getTerminal()` is gone: modes and sizes are read as copies
+  (`terminalInputStateSnapshot()`, `terminalDimensions`,
+  `terminalStateSnapshot()`) and clicks go out through `sendMouseEvent`.
+  `feed` still parses before it returns, but **what the terminal itself
+  answers** (focus reports, device queries) reaches the delegate a main-actor
+  turn later. `sendMouseEvent` is still synchronous. Its new Kitty clipboard
+  (OSC 5522) is off unless the delegate offers it, and ours does not, for the
+  reason OSC 52 is refused. `touchLinkActivation` is set to `.none`: by
+  default a tap on a URL or path goes only to `requestOpenLink`, which we
+  refuse, so it no longer cleared a selection (from review). Upstream's guide
+  is `MigratingFrom1To2.md`.
 - **A program that wants the mouse must not get SwiftTerm's pan.** SwiftTerm
-  answers any mouse mode by adding a `UIPanGestureRecognizer` to the
+  1.20 answered any mouse mode by adding a `UIPanGestureRecognizer` to the
   terminal, which won every drag from `PaneScrollGesture` and, with mouse
   reporting off, did nothing with it. Claude Code became such a program when
   it went full-screen: its paint sets `?1049h`, `?1000h`, `?1002h`,

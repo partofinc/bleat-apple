@@ -1,71 +1,74 @@
 #!/bin/bash
-# Fills the demo session with workspaces running real programs, so every screen
-# of the app has something live in it. Runs as `demo` once the session is up.
+# Fills the core with terminals running real programs, so every screen of the
+# app has something live in it. Runs as `demo` each time the core starts.
 #
 # No AI agent runs here, deliberately: one needs an API key, and anyone who
 # pairs has a shell that could read it. See docs/demo-host.md.
 set -euo pipefail
-export HERDR_SESSION=demo
-unset HERDR_SOCKET_PATH HERDR_PANE_ID HERDR_WORKSPACE_ID 2>/dev/null || true
 
-# The session's socket appears a moment after the client starts.
-for _ in $(seq 1 60); do
-    herdr workspace list >/dev/null 2>&1 && break
-    sleep 0.5
+# The core's socket appears a moment after it starts. Connected to directly:
+# any `hc` command finding no core would start a second one.
+python3 - ~/.local/state/herdr-core/default/default.sock <<'EOF'
+import socket, sys, time
+for _ in range(60):
+    try:
+        with socket.socket(socket.AF_UNIX) as s:
+            s.connect(sys.argv[1])
+        sys.exit(0)
+    except OSError:
+        time.sleep(0.5)
+sys.exit("demo: the core did not start")
+EOF
+
+# list live|finished → prints the names of live terminals, or the addresses of
+# finished ones
+list() {
+    hc ls --all --json | python3 -c '
+import json, sys
+live = sys.argv[1] == "live"
+for t in json.load(sys.stdin)["terminals"]:
+    if (t["state"] == "live") == live:
+        print(t.get("name") or t["address"] if live else t["address"])' "$1"
+}
+
+# A stopped core leaves its terminals listed as finished.
+for address in $(list finished); do
+    hc rm "$address" >/dev/null
 done
 
-# entrypoint.sh deletes the session before each start, so this normally finds
-# it empty; the check keeps a second run from duplicating everything. Read into
-# a variable first: `herdr … | grep -q` can fail under pipefail when grep exits
-# on the match and herdr dies of SIGPIPE.
-labels() {
-    herdr workspace list | python3 -c 'import json,sys; print("\n".join(w["label"] for w in json.load(sys.stdin)["result"]["workspaces"]))'
-}
-existing=$(labels)
-if grep -qx "web-app" <<<"$existing"; then
-    echo "demo: already populated"
-    exit 0
-fi
-
-workspace() {    # workspace <label> <cwd> → prints the root pane id
-    herdr workspace create --label "$1" --cwd "$2" --no-focus |
-        python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["root_pane"]["pane_id"])'
+# A core that was killed, not stopped, leaves its terminals running and the
+# next one takes them back, so only what is missing is started.
+existing=$(list live)
+run() {    # run <name> <cwd> <command> [args…]
+    local name=$1 cwd=$2
+    shift 2
+    grep -qx -- "$name" <<<"$existing" && return
+    hc run --bg --no-parent --no-notify --name "$name" --cwd "$cwd" -- "$@" >/dev/null
 }
 
-# The app titles a pane by its terminal title, which a shell sets only at its
-# prompt; a program started from it keeps whatever was set last. So each one
-# names itself first.
-run() {    # run <pane> <title> <command>
-    herdr pane run "$1" "printf '\\033]0;%s\\007' '$2'; $3"
-}
-
-# The workspace herdr starts with.
-first=$(herdr workspace list | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["workspaces"][0]["workspace_id"])')
-herdr workspace rename "$first" home >/dev/null
-
-web=~/projects/web-app
+web=$HOME/projects/web-app    # absolute: hc does not expand ~
 # A real server, and a client polling it, so the log moves.
-pane=$(workspace "web-app" "$web")
-run "$pane" "web server" "python3 -m http.server 3000 --bind 127.0.0.1 --directory public"
-pane=$(workspace "traffic" "$web")
-run "$pane" "traffic" "./scripts/traffic.sh"
+run web-app "$web" python3 -m http.server 3000 --bind 127.0.0.1 --directory public
+run traffic "$web" ./scripts/traffic.sh
+# A test suite that reruns, so its screen keeps changing.
+run tests "$web" ./scripts/watch-tests.sh
+run system "$HOME" htop
+# A shell at its prompt with something to look at, for typing. The app titles a
+# terminal by the title its program sets, then by its name, and Debian's
+# .bashrc sets `demo@bleat-demo: ~`; without it the row reads "notes".
+run notes "$web" bash -c 'cat WELCOME.txt; PS1="\u@\h:\w\$ " exec bash --norc'
 
-# A test suite that reruns, so a pane goes from busy to finished and back.
-pane=$(workspace "tests" "$web")
-run "$pane" "test suite" "./scripts/watch-tests.sh"
-
-pane=$(workspace "system" ~)
-run "$pane" "htop" "htop"
-
-# A shell at its prompt with something to look at, for typing.
-pane=$(workspace "notes" "$web")
-herdr pane run "$pane" "clear; cat WELCOME.txt"
-
-# Read the host back rather than trust each reply.
-expected=$'home\nweb-app\ntraffic\ntests\nsystem\nnotes'
-actual=$(labels)
+# Read the host back rather than trust each reply: a program that cannot run
+# exits a moment after it starts. Only these five, unless a killed core's
+# terminals were taken back with a visitor's own among them.
+sleep 2
+expected=$'notes\nsystem\ntests\ntraffic\nweb-app'
+actual=$(list live | sort)
+if [[ -n "$existing" ]]; then
+    actual=$(grep -xF -- "$expected" <<<"$actual" || true)
+fi
 if [[ "$actual" != "$expected" ]]; then
     echo "demo: populated wrong: $(tr '\n' ' ' <<<"$actual")" >&2
     exit 1
 fi
-echo "demo: populated $(wc -l <<<"$actual" | tr -d ' ') workspaces"
+echo "demo: populated $(wc -l <<<"$actual" | tr -d ' ') terminals"

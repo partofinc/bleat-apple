@@ -274,7 +274,7 @@ framed straight after `hello`.
 - Whether a fresh Raspberry Pi OS user, logged in over SSH only, gets linger
   from hc without a password (polkit's `set-self-linger`, which the stock
   policy allows; see above), or the core dies when the phone disconnects.
-  Blocks Phase B's gate on a fresh Pi. Measuring it needs a user that has
+  Phase B's gate was cleared without it (Ravil, 20 Dec 2026). Measuring it needs a user that has
   never lingered, which takes sudo on the Pi to create.
 - Whether a scratch `--session` gets its own core. `hc server` takes no
   session option; sessions are chosen only by `--session`/`HC_SESSION` on the

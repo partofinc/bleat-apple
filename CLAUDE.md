@@ -34,8 +34,9 @@ the watch, read through the phone. Phase A's console gate is met only in part â€
 terminals --watch` follows events; attaching from the console is not built.
 **Phase C has begun alongside**, at Ravil's direction (15 Nov 2026): its
 first item is restoring the Mac's `herdr-layout` layouts from the phone
-(scope in the plan). **Left for B:** the watch on a real device, and whether a core
-outlives the SSH login on a fresh Pi (linger; [hc facts](docs/hc-facts.md)). **Decided for release** (Ravil, 20 Dec 2026): the listing's name and
+(scope in the plan). **Phase B's gate is met** (Ravil, 20 Dec 2026, from his own use of the app on
+real devices); whether a core outlives the SSH login on a fresh Pi stays an open
+fact (linger; [hc facts](docs/hc-facts.md)), not a blocker. **Next is Phase D.** **Decided for release** (Ravil, 20 Dec 2026): the listing's name and
 promise stay as they are, and 1.x's unbuilt Control items (Ctrl and y/n keys,
 the takeover indicator) are dropped from 2.0.
 

@@ -157,6 +157,10 @@ Re-verify before relying on any of it; the host wins over this file.
 | **C — New capabilities** | Federated machines in the host list, templates when creating, anything else hc enables that we choose to take. | Agreed scope only; each item listed before work starts. |
 | **D — Release 2.0** | Demo host rebuilt on `hc`, docs and README updated, App Store listing and review notes revised, TestFlight. | Approved on the App Store as 2.0, same listing. |
 
+**Phase B's gate was met 20 Dec 2026**: Ravil cleared it from his own use of
+the app on real devices. A fresh Pi user's linger was not separately measured;
+it stays under "Not yet known" in [hc facts](hc-facts.md).
+
 Out of scope until after D: the same list as for 1.x (pairing/relay
 transport, push notifications, Live Activities).
 

@@ -888,6 +888,19 @@ is written to the host.
     not drive a representable update. It worked, by accident; `isActive` is
     passed in for this exact reason and the comment saying so was three lines
     above the code ignoring it.
+- **First responder changes after SwiftUI's update, never inside it (20 Dec
+  2026).** `TerminalHost` sets `wantsKeyboard` from `updateUIViewController`,
+  and the controller used to resign first responder right there. UIKit's
+  keyboard tracking renders the same SwiftUI tree at once, so the update waited
+  on itself and the main thread spun for good. The way in was leaving the app
+  with the keyboard up: the connection drops, the model turns the keyboard off,
+  the app hangs in the background, and iOS kills it after 30 s (`0x8BADF00D`,
+  scene-update). Three crash logs from 2.0 (9) on an iPhone 15 Pro, iOS 27.3,
+  and one hang caught in the debugger have the same stack.
+  `moveKeyboardAfterUpdate()` does it in a task that reads `wantsKeyboard` when
+  it runs; the grid is still frozen in the setter. Pinned by
+  `PaneKeyboardTests`. **With a debugger attached it only hangs**: the watchdog
+  does not kill a debugged app.
 - **Input is serialised, and this is not theoretical.** Every keystroke used to
   get its own unstructured `Task`. Each runs on the main actor only until
   `stream.send` suspends, after which any number are inside `SSHStream.send` at

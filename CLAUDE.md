@@ -14,7 +14,7 @@ No daemon, no relay, no plugin on the host. **Bleat 1.x drove the herdr TUI's
 CLI; that backend was removed on 12 Nov 2026**, and a host without hc lands on
 "Install herdr-core".
 
-## Current phase: Bleat 2, B — App on hc (in progress)
+## Current phase: Bleat 2 — 2.0 shipped (Phase D done, 21 Dec 2026)
 
 Bleat 2.0 moves the engine from the herdr TUI CLI to herdr-core (`hc`): one
 framed `hc connect` stream per screen, events instead of polling. A full
@@ -36,7 +36,7 @@ terminals --watch` follows events; attaching from the console is not built.
 first item is restoring the Mac's `herdr-layout` layouts from the phone
 (scope in the plan). **Phase B's gate is met** (Ravil, 20 Dec 2026, from his own use of the app on
 real devices); whether a core outlives the SSH login on a fresh Pi stays an open
-fact (linger; [hc facts](docs/hc-facts.md)), not a blocker. **Next is Phase D**, as a checklist in [`docs/release-2.0.md`](docs/release-2.0.md). **Decided for release** (Ravil, 20 Dec 2026): the listing's name and
+fact (linger; [hc facts](docs/hc-facts.md)), not a blocker. **Phase D is done: 2.0 is on the App Store** (21 Dec 2026), as the checklist in [`docs/release-2.0.md`](docs/release-2.0.md) records; builds of `main` now upload as 2.1. **Decided for release** (Ravil, 20 Dec 2026): the listing's name and
 promise stay as they are, and 1.x's unbuilt Control items (Ctrl and y/n keys,
 the takeover indicator) are dropped from 2.0.
 
@@ -45,7 +45,7 @@ the takeover indicator) are dropped from 2.0.
 | **A — Pipe** | `HcKit` (framed codec from the start, not only for attach) and the console tool on it. `docs/hc-facts.md` verified live. Fixtures captured from `hc schema` and live replies. | From a Mac terminal, over SSH `hc connect` to a Pi, on one framed connection: hello, subscribe and print live events while sending requests, list spaces and terminals, attach and see live frames, send keys, resize, detach cleanly, survive a dropped connection. No UI code. |
 | **B — App on hc** | The existing screens on `HcKit`: events instead of polling, pane view on attach, key bar, composer, creating. The herdr backend is deleted. The watch relay is ported. | Every 1.x screen works on a real phone over Tailscale, against both the Mac core and a Pi. A terminal created from the phone keeps running after the phone disconnects. Viewing on the phone clears the Mac's `done`, as Herdr.app's own clients do (`herdr.seen`, decided 13 Nov 2026). Sessions on the watch work. |
 | **C — New capabilities** | Federated machines in the host list, templates when creating, anything else hc enables that we choose to take. | Agreed scope only; each item listed before work starts. |
-| **D — Release 2.0** | Demo host rebuilt on `hc`, docs and README updated, App Store listing and review notes revised, TestFlight. | Approved on the App Store as 2.0, same listing. |
+| **D — Release 2.0** ✅ | Demo host rebuilt on `hc`, docs and README updated, App Store listing and review notes revised, TestFlight. | Approved on the App Store as 2.0, same listing. |
 
 Out of scope until after Phase D: pairing/relay transport (iroh or WebRTC),
 push notifications, Live Activities, multi-account badges.

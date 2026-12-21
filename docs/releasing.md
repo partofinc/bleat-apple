@@ -75,8 +75,9 @@ checksums they saw: the formula is filled from the release's own
 `SHA256SUMS`. It needs no checkout of the tagged commit and ignores
 `Version.swift`, so it runs from any up-to-date `main`, months later. It
 refuses anything but an existing pre-release, and edits the release before
-touching the tap, so a failure leaves both as they were. Run it when Bleat 2
-goes to App Review: `Scripts/release-cli.sh 2.0.0 --promote`.
+touching the tap, so a failure leaves both as they were. Run for 2.0.0
+on 21 Dec 2026, once 2.0 was on the App Store:
+`Scripts/release-cli.sh 2.0.0 --promote`.
 
 **A release is never converted by a rerun.** Rerunning for a version whose
 release already exists is for replacing assets after a failure, and is

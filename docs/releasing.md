@@ -20,7 +20,7 @@ After a version ships, `MARKETING_VERSION` (both targets in
 `Bleat.xcodeproj/project.xcproj`) moves to the next one, so builds of `main`
 upload as that version rather than as another build of the released one.
 
-**2.0 went to TestFlight before Phase D** (decided by Ravil, 14 Nov 2026),
+**History: 2.0 went to TestFlight before Phase D** (decided by Ravil, 14 Nov 2026),
 so Bleat 2 builds can reach his phone away from the Mac's cable and network.
 `MARKETING_VERSION` is 2.0 and `v2.0` starts the Release workflow as any
 `v` tag does. A later TestFlight build of Bleat 2 is another 2.0 build, not
@@ -31,7 +31,9 @@ workflow's only start condition is tags with the prefix `v` (read through the
 API), and Xcode Cloud will not build a branch a workflow does not name. First
 moved from `323c8fa` to `06f4b01` (#98), whose run 6 was 2.0's first
 TestFlight build. It is not a release: no GitHub release is made for it, and
-the App Store submission is Phase D's.
+the App Store submission is Phase D's. 2.0 shipped on 21 Dec 2026, and
+`MARKETING_VERSION` is now 2.1: builds of `main` (and `v2.1`) upload as 2.1
+from here on, and moving `v2.0` again would only rebuild the released version.
 
 Xcode Cloud onboarding could not be finished from `main`: it asked for access
 to every public dependency repository (`apple/swift-system` first), which

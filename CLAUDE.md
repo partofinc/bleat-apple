@@ -36,7 +36,7 @@ terminals --watch` follows events; attaching from the console is not built.
 first item is restoring the Mac's `herdr-layout` layouts from the phone
 (scope in the plan). **Phase B's gate is met** (Ravil, 20 Dec 2026, from his own use of the app on
 real devices); whether a core outlives the SSH login on a fresh Pi stays an open
-fact (linger; [hc facts](docs/hc-facts.md)), not a blocker. **Next is Phase D**, as a checklist in [`docs/release-2.0.md`](docs/release-2.0.md). **Decided for release** (Ravil, 20 Dec 2026): the listing's name and
+fact (linger; [hc facts](docs/hc-facts.md)), not a blocker. **Phase D is done: 2.0 is on the App Store** (21 Dec 2026), as the checklist in [`docs/release-2.0.md`](docs/release-2.0.md) records; builds of `main` now upload as 2.1. **Decided for release** (Ravil, 20 Dec 2026): the listing's name and
 promise stay as they are, and 1.x's unbuilt Control items (Ctrl and y/n keys,
 the takeover indicator) are dropped from 2.0.
 

@@ -82,11 +82,14 @@ Deploying needs `fly` and the account's login, which adam does not have.
 
 ## 4. The build and the submission (Ravil approves each)
 
-- [ ] Final TestFlight build: move `v2.0` to the release commit
+- [x] Final TestFlight build: move `v2.0` to the release commit
   ([releasing](releasing.md)). Needs Ravil's yes.
-- [ ] Submit 2.0 for review. Needs Ravil's yes.
-- [ ] After approval and release: promote `bleat` 2.0.0 from pre-release to
+- [x] Submit 2.0 for review. Needs Ravil's yes.
+- [x] After approval and release: promote `bleat` 2.0.0 from pre-release to
   latest, and the Homebrew formula with it (`release-cli.sh`), so
   `curl … | sh` and `brew` give 2.0 users the matching tool. Then a GitHub
   release for `v2.0` with `--latest=false`, and `MARKETING_VERSION` moves to
   the next version.
+  Done 21 Dec 2026: 2.0 is on the App Store, `bleat` 2.0.0 is the latest
+  release and the formula is on it, the `v2.0` GitHub release is out (not
+  latest), and `MARKETING_VERSION` is 2.1.
